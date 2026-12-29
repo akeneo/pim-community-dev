@@ -14,10 +14,17 @@ endif
 
 .DEFAULT_GOAL := dev
 
-yarn.lock: package.json
+# Docker would create these mounted folders as root, and yarn could not write in them
+.PHONY: node-cache-folders
+node-cache-folders:
+ifndef NO_DOCKER
+	mkdir -p $${HOST_YARN_CACHE_FOLDER:-~/.cache/yarn} $${HOST_CYPRESS_CACHE_FOLDER:-~/.cache/Cypress}
+endif
+
+yarn.lock: package.json | node-cache-folders
 	PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=1 $(YARN_RUN) install
 
-node_modules: yarn.lock
+node_modules: yarn.lock | node-cache-folders
 	PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=1 $(YARN_RUN) install
 
 .PHONY: javascript-extensions
@@ -107,7 +114,7 @@ endif
 	APP_ENV=dev $(MAKE) database O="--catalog vendor/akeneo/pim-community-dev/src/Akeneo/Platform/Bundle/InstallerBundle/Resources/fixtures/icecat_demo_dev"
 
 .PHONY: up
-up:
+up: node-cache-folders
 	docker-compose up -d --remove-orphans
 
 .PHONY: down
