@@ -115,4 +115,46 @@ class ReferenceDataRepositorySpec extends ObjectBehavior
 
         $this->findBySearch();
     }
+
+    function it_filters_by_identifiers_using_id_field_by_default($em, QueryBuilder $qb, AbstractQuery $query)
+    {
+        $select = 'rd.id as id, ' .
+            'CASE WHEN rd.name IS NULL OR rd.name = \'\' THEN CONCAT(\'[\', rd.code, \']\') ELSE rd.name END AS text';
+
+        $em->createQueryBuilder()->willReturn($qb);
+        $qb->select('rd')->willReturn($qb);
+        $qb->select($select)->willReturn($qb);
+        $qb->from(Argument::any(), Argument::any(), Argument::any())->willReturn($qb);
+        $qb->orderBy('rd.sortOrder', 'DESC')->willReturn($qb);
+        $qb->addOrderBy('rd.code')->willReturn($qb);
+        $qb->andWhere('rd.id IN (:identifiers)')->shouldBeCalled()->willReturn($qb);
+        $qb->setParameter('identifiers', [42, 99])->shouldBeCalled()->willReturn($qb);
+
+        $qb->getQuery()->willReturn($query);
+
+        $query->getArrayResult()->shouldBeCalled();
+
+        $this->findBySearch(null, ['identifiers' => [42, 99]]);
+    }
+
+    function it_filters_by_identifiers_using_code_field_when_type_is_code($em, QueryBuilder $qb, AbstractQuery $query)
+    {
+        $select = 'rd.code as id, ' .
+            'CASE WHEN rd.name IS NULL OR rd.name = \'\' THEN CONCAT(\'[\', rd.code, \']\') ELSE rd.name END AS text';
+
+        $em->createQueryBuilder()->willReturn($qb);
+        $qb->select('rd')->willReturn($qb);
+        $qb->select($select)->willReturn($qb);
+        $qb->from(Argument::any(), Argument::any(), Argument::any())->willReturn($qb);
+        $qb->orderBy('rd.sortOrder', 'DESC')->willReturn($qb);
+        $qb->addOrderBy('rd.code')->willReturn($qb);
+        $qb->andWhere('rd.code IN (:identifiers)')->shouldBeCalled()->willReturn($qb);
+        $qb->setParameter('identifiers', ['red', 'blue'])->shouldBeCalled()->willReturn($qb);
+
+        $qb->getQuery()->willReturn($query);
+
+        $query->getArrayResult()->shouldBeCalled();
+
+        $this->findBySearch(null, ['identifiers' => ['red', 'blue'], 'type' => 'code']);
+    }
 }
