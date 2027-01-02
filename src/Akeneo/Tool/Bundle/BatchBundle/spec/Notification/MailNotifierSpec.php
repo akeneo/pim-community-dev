@@ -11,6 +11,11 @@ use Prophecy\Argument;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Twig\Environment;
+use Twig\Loader\ArrayLoader;
+use Twig\Loader\ChainLoader;
+use Twig\Loader\FilesystemLoader;
+use Twig\TwigFilter;
+use Twig\TwigFunction;
 
 class MailNotifierSpec extends ObjectBehavior
 {
@@ -84,6 +89,46 @@ class MailNotifierSpec extends ObjectBehavior
         )->willThrow(\Throwable::class);
 
         $logger->error(Argument::any(), Argument::any())->shouldBeCalled();
+
+        $this->notify($jobExecution);
+    }
+
+    public function it_renders_the_text_email_with_strict_variables(
+        JobExecution $jobExecution,
+        JobInstance $jobInstance,
+        MailNotifierInterface $mailer,
+        LoggerInterface $logger,
+        Environment $twig,
+    ): void {
+        $batchTemplates = new FilesystemLoader();
+        $batchTemplates->addPath(__DIR__ . '/../../Resources/views', 'AkeneoBatch');
+        $parentTemplate = new ArrayLoader([
+            '@PimNotification/Email/notification.txt.twig' => '{% block emailMessage %}{% endblock %}',
+        ]);
+        $strictTwig = new Environment(new ChainLoader([$parentTemplate, $batchTemplates]), ['strict_variables' => true]);
+        $strictTwig->addFilter(new TwigFilter('trans', 'strval'));
+        $strictTwig->addFunction(new TwigFunction('path', 'strval'));
+        $strictTwig->addGlobal('akeneo_pim_url', '');
+        $twig->render('@AkeneoBatch/Email/notification.txt.twig', Argument::type('array'))
+            ->will(function (array $arguments) use ($strictTwig): string {
+                return $strictTwig->render(...$arguments);
+            });
+
+        $this->setRecipients(['test@akeneo.com']);
+        $jobExecution->getStatus()->willReturn(new BatchStatus(BatchStatus::COMPLETED));
+        $jobExecution->getJobInstance()->willReturn($jobInstance);
+        $jobExecution->getStartTime()->willReturn(new \DateTime());
+        $jobExecution->getEndTime()->willReturn(new \DateTime());
+        $jobExecution->getStepExecutions()->willReturn([]);
+        $jobInstance->getLabel()->willReturn('An export');
+
+        $logger->error(Argument::cetera())->shouldNotBeCalled();
+        $mailer->notify(
+            ['test@akeneo.com'],
+            'Akeneo successfully completed your "An export" job',
+            Argument::containingString('Akeneo successfully completed your "An export" job.'),
+            ''
+        )->shouldBeCalled();
 
         $this->notify($jobExecution);
     }
