@@ -64,6 +64,12 @@ class ReferenceDataRepository extends EntityRepository implements
             $qb->andWhere($searchDql)->setParameter('search', "%$search%");
         }
 
+        if (!empty($options['identifiers'])) {
+            $idField = isset($options['type']) && 'code' === $options['type'] ? 'code' : 'id';
+            $qb->andWhere(sprintf('%s.%s IN (:identifiers)', $this->getAlias(), $idField))
+                ->setParameter('identifiers', $options['identifiers']);
+        }
+
         if (isset($options['limit'])) {
             $qb->setMaxResults((int) $options['limit']);
             if (isset($options['page'])) {

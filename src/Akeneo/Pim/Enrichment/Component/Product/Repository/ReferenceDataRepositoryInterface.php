@@ -28,6 +28,7 @@ interface ReferenceDataRepositoryInterface extends ObjectRepository
      * Possible options are:
      *    limit: the limit of reference data to return (if no search if performed, self::LIMIT_IF_NO_SEARCH is used)
      *    page: the page result to get
+     *    identifiers: only return these reference data, matched on code if the type option is 'code', on id otherwise
      *
      * @return array
      */
