@@ -1,5 +1,9 @@
 # 7.0.x
 
+## Bug fixes
+
+- #20634: Fix the batch notification text email failing to render when Twig strict variables are enabled
+
 # 7.0.88 (2026-09-28)
 
 # 7.0.87 (2026-09-25)
