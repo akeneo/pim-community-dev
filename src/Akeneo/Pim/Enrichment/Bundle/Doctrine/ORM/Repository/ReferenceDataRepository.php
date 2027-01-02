@@ -67,7 +67,7 @@ class ReferenceDataRepository extends EntityRepository implements
         if (!empty($options['identifiers'])) {
             $idField = isset($options['type']) && 'code' === $options['type'] ? 'code' : 'id';
             $qb->andWhere(sprintf('%s.%s IN (:identifiers)', $this->getAlias(), $idField))
-               ->setParameter('identifiers', $options['identifiers']);
+                ->setParameter('identifiers', $options['identifiers']);
         }
 
         if (isset($options['limit'])) {

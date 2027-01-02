@@ -3,6 +3,7 @@
 ## Bug fixes
 
 - #20332: Fix potential type error when fetching the structure version last update row returns null
+- #20654: Fix ReferenceDataRepository::findBySearch ignoring the identifiers option
 
 # 7.0.85 (2026-06-17)
 
